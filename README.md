@@ -1,36 +1,128 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Seoul Market
 
-## Getting Started
+Сервис выкупа и доставки товаров из Южной Кореи в Казахстан. Клиент присылает ссылку на товар из корейского магазина, менеджер выставляет счёт в Kaspi, товар выкупается в Сеуле и летит самолётом в Алматы.
 
-First, run the development server:
+**Стек:** Next.js 16 (App Router, Cache Components) · TypeScript · Tailwind CSS 4 · PostgreSQL + Drizzle ORM · Zod · Vitest.
+
+## Что есть
+
+| Раздел | Путь | Что делает |
+| --- | --- | --- |
+| Лендинг | `/ru`, `/kz` | Hero с полем для ссылки, категории, магазины, шаги, тарифы, калькулятор, доставка, FAQ |
+| Магазины | `/{locale}/brands` | Каталог корейских магазинов с фильтром по категориям |
+| Страница магазина | `/{locale}/stores/{slug}` | Как заказать с конкретного магазина, советы по категории, форма для ссылки. Для поиска (SEO) |
+| Вход | `/{locale}/login` | Номер телефона → код из SMS. Аккаунт создаётся при первом входе, паролей нет |
+| Оформление заказа | `/{locale}/order` | Доступно без входа: ссылки на товары → автоподгрузка → контакты → код из SMS → заказ и аккаунт |
+| Личный кабинет | `/{locale}/account` | Заказы; на странице заказа блок «Что дальше», оплата Kaspi (кнопка и QR), ожидаемая дата прибытия |
+| Админка | `/admin` | Поиск по №, телефону и имени; счётчики по статусам; пометка «ждёт дольше нормы»; массовая смена статуса; шаблоны сообщений; ссылка на оплату Kaspi; история SMS; тарифы |
+
+### Поиск
+
+`/sitemap.xml` и `/robots.txt` строятся автоматически из списка страниц и магазинов. Адреса в них берутся из `NEXT_PUBLIC_SITE_URL`, поэтому на продакшене эта переменная обязательна. Кабинет, оформление, вход и админка закрыты от индексации.
+
+### SMS
+
+Коды входа и уведомления о статусах («ждёт оплаты», «на складе», «прибыл», «отменён») уходят через [Mobizon](https://mobizon.kz) (`MOBIZON_API_KEY`, по желанию `SMS_SENDER_NAME`). Без ключа:
+
+- **в разработке** SMS не отправляются, коды пишутся в лог сервера и показываются на экране;
+- **в продакшене** вход и оформление заказа для гостей не работают, а сайт пишет клиенту «напишите в WhatsApp». Ключ обязателен до запуска.
+
+Ограничения: код живёт 5 минут, 5 попыток ввода, повторная отправка через 60 секунд, не больше 5 кодов в час на номер.
+
+### Контент, который заполняет владелец
+
+- `src/content/company.ts`: юрлицо, БИН, адрес выдачи, часы работы, время ответа менеджера, Instagram, Telegram, email. Пустые поля на сайте не показываются.
+- `src/content/examples.ts`: пример расчёта на первом экране. Цена в тенге считается по текущим тарифам. Сравнение с ценой в Казахстане (`kzRetailKzt`) показывается, только если вы впишете реальную цену.
+- `src/lib/stores.ts`: магазины. Поле `logo` (файл в `public/stores/`) по желанию, только с разрешения бренда; без него показывается монограмма.
+- `src/content/trust.ts`: число доставленных заказов, год старта, отзывы и фото склада. Пока там пусто, блок на продакшене скрыт, а в разработке виден с пометкой «демо».
+
+Языки: русский и казахский (`src/i18n/ru.ts`, `src/i18n/kz.ts`). Казахский текст стоит вычитать носителю языка.
+
+### Как считается цена
+
+`src/lib/pricing.ts`, все значения редактируются в админке (`/admin/settings`):
+
+- **оплата при заказе** = (цена товаров + доставка по Корее) × курс ₩→₸ + комиссия (процент, но не меньше минимума);
+- **оплата при получении** = вес × $/кг × курс $→₸.
+
+Цены всегда пересчитываются на сервере, браузеру не доверяем. В заказе сохраняется курс на момент оформления.
+
+### Автоподгрузка товара по ссылке
+
+`/api/product-preview` читает Open Graph и JSON-LD со страницы магазина. Крупные магазины (Musinsa, Olive Young) часто отдают 403 запросам не из браузера, и тогда клиент заполняет название и цену вручную: форма это поддерживает. Запрос защищён от SSRF (проверка DNS и каждого редиректа, блок приватных сетей), доступен только вошедшим пользователям, ограничен по частоте.
+
+## Локальный запуск
+
+Нужны Node.js 20.9+ и PostgreSQL.
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+cp .env.example .env.local   # заполните значения
+createdb seoul_market
+npm run db:migrate           # применить миграции
+npm run db:seed              # тарифы по умолчанию + админ с номером ADMIN_PHONE
+npm run dev                  # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Войдите по номеру `ADMIN_PHONE`. Код покажется на экране (режим разработки), после входа откроется админка.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+### Проверки
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+npm test               # unit + интеграционные тесты (нужна база seoul_market_test)
+npm run test:coverage
+npm run typecheck
+npm run lint
+npm run build
+```
 
-## Learn More
+Интеграционные тесты берут базу из `TEST_DATABASE_URL` (по умолчанию `postgres://$USER@localhost:5432/seoul_market_test`, создайте её через `createdb seoul_market_test`). Тесты очищают таблицы, не указывайте рабочую базу.
 
-To learn more about Next.js, take a look at the following resources:
+## Деплой на Vercel
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+1. **База.** Создайте Postgres в [Neon](https://neon.tech) или Supabase (или через Vercel Marketplace). Скопируйте строку подключения **с пулером** (pooled connection).
+2. **Миграции и админ.** Локально, с продовой строкой подключения:
+   ```bash
+   DATABASE_URL="postgres://…" npm run db:migrate
+   DATABASE_URL="postgres://…" ADMIN_PHONE="+7…" npm run db:seed
+   ```
+3. **Проект.** Залейте репозиторий на GitHub и импортируйте его в Vercel (Framework: Next.js, настройки по умолчанию).
+4. **Переменные окружения** (Settings → Environment Variables):
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+   | Переменная | Пример |
+   | --- | --- |
+   | `DATABASE_URL` | строка подключения из шага 1 |
+   | `SESSION_SECRET` | `openssl rand -base64 32` |
+   | `NEXT_PUBLIC_WHATSAPP_PHONE` | `77011234567` |
+   | `NEXT_PUBLIC_SITE_URL` | `https://seoulmarket.kz` (ссылки в SMS) |
+   | `MOBIZON_API_KEY` | ключ из кабинета Mobizon → Настройки API |
+   | `SMS_SENDER_NAME` | зарегистрированное имя отправителя (необязательно) |
 
-## Deploy on Vercel
+   Лендинг пререндерится при сборке и читает тарифы из базы, поэтому `DATABASE_URL` должен быть доступен и на этапе build.
+5. **Домен.** Settings → Domains → добавьте свой домен и пропишите DNS-записи, которые покажет Vercel.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Перед запуском в работу
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- [ ] Указать реальный номер WhatsApp и домен.
+- [ ] Подключить Mobizon (`MOBIZON_API_KEY`) и отправить себе тестовый код. Реальную отправку через Mobizon я не проверял, только по документации.
+- [ ] Заполнить `src/content/company.ts` и `src/content/trust.ts` настоящими данными.
+- [ ] Заменить черновики `/privacy` и `/offer` юридически выверенными текстами (`legal` в словарях).
+- [ ] Выставить актуальные курсы и тарифы в `/admin/settings`.
+- [ ] Проверить ссылки магазинов в `src/lib/stores.ts`.
+- [ ] Вычитать казахские тексты.
+- [ ] Rate limit сейчас в памяти, на serverless он работает в пределах одного инстанса. При росте трафика перенести на Upstash Redis.
+
+## Структура
+
+```
+src/
+  app/[locale]/      публичные страницы (ru, kz)
+  app/admin/         админка (только role = admin, проверяется по базе)
+  app/api/           product-preview
+  components/        UI: landing, checkout, orders, admin, auth
+  i18n/              словари и конфиг локалей
+  lib/               домен: цены, валидация, репозитории, сессии, server actions
+  proxy.ts           префикс локали и быстрый редирект на вход
+drizzle/             SQL-миграции
+scripts/seed.ts      тарифы по умолчанию и первый админ
+```
