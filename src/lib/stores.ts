@@ -19,9 +19,10 @@ export interface Store {
   /** Optional logo in /public/stores/, e.g. "/stores/oliveyoung.svg". Use only with the brand's permission. */
   logo?: string;
   /**
-   * What a pasted product link fills in, checked on real product pages (28.11.2026):
-   * "full" = name, photo and price; "manual" = the shop blocks automated reading, the customer
-   * types them. Unset = not checked yet. Shops change their sites, so re-check from time to time.
+   * What a pasted product link fills in on the live site, checked on real product pages (29.11.2026)
+   * through the deployed /api/product-preview: "full" = name, photo and price; "manual" = the shop
+   * blocks automated reading (KREAM blocks Vercel's servers but not local ones), the customer types
+   * them. Unset = not checked yet. Shops change their sites, so re-check from time to time.
    */
   autofill?: "full" | "manual";
 }
@@ -31,7 +32,7 @@ export const STORES: readonly Store[] = [
   { slug: "oliveyoung", name: "Olive Young", category: "beauty", url: "https://www.oliveyoung.co.kr", featured: true, autofill: "manual" },
   { slug: "musinsa", name: "Musinsa", category: "fashion", url: "https://www.musinsa.com", featured: true, autofill: "manual" },
   { slug: "gentle-monster", name: "Gentle Monster", category: "fashion", url: "https://www.gentlemonster.com/kr", featured: true },
-  { slug: "kream", name: "KREAM", category: "shoes", url: "https://kream.co.kr", featured: true, autofill: "full" },
+  { slug: "kream", name: "KREAM", category: "shoes", url: "https://kream.co.kr", featured: true, autofill: "manual" },
   { slug: "nike", name: "Nike Korea", category: "shoes", url: "https://www.nike.com/kr", featured: true },
   { slug: "29cm", name: "29CM", category: "fashion", url: "https://www.29cm.co.kr", featured: true, autofill: "full" },
   { slug: "cosrx", name: "COSRX", category: "beauty", url: "https://www.cosrx.com", featured: true },
