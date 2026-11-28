@@ -1,3 +1,5 @@
+import { isDemoMode } from "./demo";
+
 const MOBIZON_ENDPOINT = "https://api.mobizon.kz/service/message/sendSmsMessage";
 const SEND_TIMEOUT_MS = 10_000;
 
@@ -46,7 +48,7 @@ export function createMobizonSender({ apiKey, from, fetchImpl = fetch }: Mobizon
   };
 }
 
-/** Development only: prints messages to the server log instead of sending them. */
+/** Development and demo only: prints messages to the server log instead of sending them. */
 function createDevSender(): SmsSender {
   return {
     kind: "dev",
@@ -61,12 +63,17 @@ interface SmsEnv {
   MOBIZON_API_KEY?: string;
   SMS_SENDER_NAME?: string;
   NODE_ENV?: string;
+  NEXT_PUBLIC_DEMO_MODE?: string;
 }
 
-/** Picks the SMS channel from the environment; null means SMS is not configured. */
+/**
+ * Picks the SMS channel from the environment; null means SMS is not configured. A real key always
+ * wins; without one, production fakes codes only in explicit demo mode.
+ */
 export function resolveSmsSender(env: SmsEnv = process.env): SmsSender | null {
   if (env.MOBIZON_API_KEY) {
     return createMobizonSender({ apiKey: env.MOBIZON_API_KEY, from: env.SMS_SENDER_NAME || undefined });
   }
-  return env.NODE_ENV === "production" ? null : createDevSender();
+  const canFake = env.NODE_ENV !== "production" || isDemoMode(env.NEXT_PUBLIC_DEMO_MODE);
+  return canFake ? createDevSender() : null;
 }

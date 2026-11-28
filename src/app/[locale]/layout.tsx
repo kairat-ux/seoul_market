@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { MobileActionBar } from "@/components/MobileActionBar";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
+import { isDemoMode } from "@/lib/demo";
 import { WhatsAppIcon } from "@/components/icons";
 import { HTML_LANG, isLocale, LOCALES } from "@/i18n/config";
 import { getDictionary } from "@/i18n/dictionaries";
@@ -40,6 +41,9 @@ export default async function LocaleLayout({ children, params }: LayoutProps<"/[
         <a href="#content" className="sr-only z-50 rounded-full bg-ink px-4 py-2 text-white focus:not-sr-only focus:fixed focus:top-3 focus:left-3">
           {dict.nav.skip}
         </a>
+        {isDemoMode() && (
+          <p className="bg-warn-soft px-4 py-2 text-center text-sm text-warn">{dict.nav.demoBanner}</p>
+        )}
         <SiteHeader locale={locale} dict={dict.nav} />
         <main id="content" className="flex-1">{children}</main>
         <SiteFooter locale={locale} dict={dict} />

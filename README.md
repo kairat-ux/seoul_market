@@ -93,6 +93,7 @@ npm run build
    | `NEXT_PUBLIC_SITE_URL` | `https://seoulmarket.kz` (ссылки в SMS, sitemap) |
    | `MOBIZON_API_KEY` | ключ из кабинета Mobizon → Настройки API |
    | `SMS_SENDER_NAME` | зарегистрированное имя отправителя (необязательно) |
+   | `NEXT_PUBLIC_DEMO_MODE` | `1` для пробного сайта без Mobizon: код входа показывается на экране, сверху плашка «демо». Перед запуском для клиентов удалить |
 
 4. **Сборка.** Deployments → Redeploy. На Vercel запускается скрипт `vercel-build`: миграции (`drizzle-kit migrate`, через `DATABASE_URL_UNPOOLED`, если есть), сид тарифов и админа из `ADMIN_PHONE` (повторный запуск безопасен), затем `next build`. Лендинг пререндерится и читает тарифы из базы, поэтому база нужна уже на этапе сборки.
 5. **Домен.** Settings → Domains → добавьте свой домен и пропишите DNS-записи, которые покажет Vercel.

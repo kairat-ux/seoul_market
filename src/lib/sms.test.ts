@@ -61,5 +61,13 @@ describe("resolveSmsSender", () => {
 
   test("returns null in production without a key, so codes are never faked", () => {
     expect(resolveSmsSender({ NODE_ENV: "production" })).toBeNull();
+    expect(resolveSmsSender({ NODE_ENV: "production", NEXT_PUBLIC_DEMO_MODE: "0" })).toBeNull();
+  });
+
+  test("demo mode shows codes on screen in production until a real key is added", () => {
+    expect(resolveSmsSender({ NODE_ENV: "production", NEXT_PUBLIC_DEMO_MODE: "1" })?.kind).toBe("dev");
+    expect(resolveSmsSender({ NODE_ENV: "production", NEXT_PUBLIC_DEMO_MODE: "1", MOBIZON_API_KEY: "KEY" })?.kind).toBe(
+      "mobizon",
+    );
   });
 });
