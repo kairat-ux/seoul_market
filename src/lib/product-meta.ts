@@ -2,6 +2,8 @@ export interface ProductMeta {
   title: string | null;
   imageUrl: string | null;
   priceKrw: number | null;
+  /** Set only when the page shows dollars and no won price (e.g. Musinsa Global). */
+  priceUsd: number | null;
 }
 
 const MAX_TITLE_LENGTH = 300;
@@ -37,16 +39,34 @@ function metaContent(html: string, key: string): string | null {
   return null;
 }
 
-function parseKrw(value: unknown): number | null {
+type PriceCurrency = "KRW" | "USD";
+
+interface FoundPrice {
+  amount: number;
+  currency: PriceCurrency;
+}
+
+/** Won are whole; dollars may have cents. Missing currency means won: these are Korean shops. */
+function readCurrency(value: unknown): PriceCurrency | null {
+  if (value === undefined || value === null || value === "") return "KRW";
+  const code = String(value).trim().toUpperCase();
+  return code === "KRW" || code === "USD" ? code : null;
+}
+
+function parseAmount(value: unknown, currency: PriceCurrency): number | null {
   if (typeof value !== "string" && typeof value !== "number") return null;
-  const digits = String(value).replace(/[,\s₩원]/g, "");
-  if (!/^\d+(\.0+)?$/.test(digits)) return null;
-  const amount = Math.round(Number(digits));
+  const text = String(value).replace(/[,\s₩원$]/g, "");
+  const pattern = currency === "KRW" ? /^\d+(\.0+)?$/ : /^\d+(\.\d{1,2})?$/;
+  if (!pattern.test(text)) return null;
+  const amount = currency === "KRW" ? Math.round(Number(text)) : Number(text);
   return amount > 0 ? amount : null;
 }
 
-function isKrw(currency: unknown): boolean {
-  return currency === undefined || currency === null || String(currency).toUpperCase() === "KRW";
+function readPrice(amount: unknown, currencyValue: unknown): FoundPrice | null {
+  const currency = readCurrency(currencyValue);
+  if (!currency) return null;
+  const parsed = parseAmount(amount, currency);
+  return parsed ? { amount: parsed, currency } : null;
 }
 
 interface JsonLdOffer {
@@ -55,42 +75,35 @@ interface JsonLdOffer {
   priceCurrency?: unknown;
 }
 
-function offerPrice(node: unknown): number | null {
-  if (!node || typeof node !== "object") return null;
+function offerPrices(node: unknown): FoundPrice[] {
+  if (!node || typeof node !== "object") return [];
   const record = node as Record<string, unknown>;
-  const offers = Array.isArray(record.offers) ? record.offers : [record.offers];
-  for (const offer of offers as JsonLdOffer[]) {
-    if (!offer || !isKrw(offer.priceCurrency)) continue;
-    const price = parseKrw(offer.price ?? offer.lowPrice);
-    if (price) return price;
-  }
+  const offers = (Array.isArray(record.offers) ? record.offers : [record.offers]) as (JsonLdOffer | undefined)[];
+  const own = offers.flatMap((offer) => {
+    const price = offer ? readPrice(offer.price ?? offer.lowPrice, offer.priceCurrency) : null;
+    return price ? [price] : [];
+  });
   const graph = record["@graph"];
-  if (Array.isArray(graph)) {
-    for (const child of graph) {
-      const price = offerPrice(child);
-      if (price) return price;
-    }
-  }
-  return null;
+  return Array.isArray(graph) ? [...own, ...graph.flatMap(offerPrices)] : own;
 }
 
-function jsonLdPrice(html: string): number | null {
+function jsonLdPrices(html: string): FoundPrice[] {
   const scripts = html.matchAll(
     /<script[^>]*type\s*=\s*["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi,
   );
-  for (const [, body] of scripts) {
+  return [...scripts].flatMap(([, body]) => {
     try {
       const data: unknown = JSON.parse(body);
-      const nodes = Array.isArray(data) ? data : [data];
-      for (const node of nodes) {
-        const price = offerPrice(node);
-        if (price) return price;
-      }
+      return (Array.isArray(data) ? data : [data]).flatMap(offerPrices);
     } catch {
-      // Malformed JSON-LD is common on shop pages; skip it and try the next block.
+      return []; // Malformed JSON-LD is common on shop pages; skip it and try the next block.
     }
-  }
-  return null;
+  });
+}
+
+function metaPrice(html: string): FoundPrice | null {
+  const currency = metaContent(html, "product:price:currency") ?? metaContent(html, "og:price:currency");
+  return readPrice(metaContent(html, "product:price:amount") ?? metaContent(html, "og:price:amount"), currency);
 }
 
 function absoluteHttpUrl(value: string | null, base: string): string | null {
@@ -103,7 +116,7 @@ function absoluteHttpUrl(value: string | null, base: string): string | null {
   }
 }
 
-/** Extracts what a shop page tells link previews about a product: name, picture, KRW price. */
+/** Extracts what a shop page tells link previews about a product: name, picture, price in ₩ (or $). */
 export function parseProductMeta(html: string, pageUrl: string): ProductMeta {
   const title =
     clean(metaContent(html, "og:title")) ??
@@ -114,10 +127,9 @@ export function parseProductMeta(html: string, pageUrl: string): ProductMeta {
     pageUrl,
   );
 
-  const metaCurrency = metaContent(html, "product:price:currency") ?? metaContent(html, "og:price:currency");
-  const metaPrice = isKrw(metaCurrency)
-    ? parseKrw(metaContent(html, "product:price:amount") ?? metaContent(html, "og:price:amount"))
-    : null;
+  const prices = [metaPrice(html), ...jsonLdPrices(html)].filter((price): price is FoundPrice => price !== null);
+  const krw = prices.find((price) => price.currency === "KRW");
+  const usd = prices.find((price) => price.currency === "USD");
 
-  return { title, imageUrl, priceKrw: metaPrice ?? jsonLdPrice(html) };
+  return { title, imageUrl, priceKrw: krw?.amount ?? null, priceUsd: krw ? null : (usd?.amount ?? null) };
 }

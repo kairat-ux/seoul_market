@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { formatKrw, formatKzt, formatPhone, formatWeight, whatsappLinkTo } from "./format";
+import { formatKrw, formatKzt, formatPhone, formatUsd, formatWeight, whatsappLinkTo } from "./format";
 import { isOrderStatus, statusStep } from "./order-status";
 import { decodeSession, encodeSession } from "./session";
 
@@ -24,6 +24,8 @@ describe("format", () => {
   test("formats money and weight with Russian grouping", () => {
     expect(formatKzt(1234567).replace(/\s/g, " ")).toBe("1 234 567 ₸");
     expect(formatKrw(29000).replace(/\s/g, " ")).toBe("29 000 ₩");
+    expect(formatUsd(27.29)).toBe("$27.29");
+    expect(formatUsd(1250)).toBe("$1,250.00");
     expect(formatWeight(0.8)).toBe("0,8");
   });
 

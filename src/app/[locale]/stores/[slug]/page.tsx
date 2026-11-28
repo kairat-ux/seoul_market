@@ -52,6 +52,11 @@ export default async function StorePage({ params }: StorePageProps) {
       <section className="card mt-8 p-5 sm:p-6">
         <h2 className="mb-4 font-bold">{format(storePage.formTitle, { store: store.name })}</h2>
         <HeroLinkForm locale={locale} label={hero.linkLabel} placeholder={hero.linkPlaceholder} button={hero.linkButton} />
+        {store.autofill && (
+          <p className={`mt-3 rounded-xl px-4 py-2.5 text-sm ${store.autofill === "full" ? "bg-ok-soft text-ok" : "bg-paper text-muted"}`}>
+            {format(storePage.autofill[store.autofill], { store: store.name })}
+          </p>
+        )}
         <a href={store.url} target="_blank" rel="noopener noreferrer" className="mt-4 inline-flex items-center gap-1.5 text-sm font-medium text-brand hover:underline">
           {format(storePage.open, { store: store.name })}
           <ExternalIcon width={14} height={14} />

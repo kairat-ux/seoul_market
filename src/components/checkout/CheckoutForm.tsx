@@ -1,10 +1,11 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, useTransition, type FormEvent } from "react";
-import type { Locale } from "@/i18n/config";
+import { format, type Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/dictionaries";
 import type { AuthErrorCode } from "@/lib/actions/auth-actions";
 import { submitOrderAction, type OrderErrorCode, type SubmitOrderResult } from "@/lib/actions/order-actions";
+import { formatKrw, formatUsd } from "@/lib/format";
 import type { Tariffs } from "@/lib/pricing";
 import { CodeStep } from "../auth/CodeStep";
 import { CheckoutItemRow } from "./CheckoutItemRow";
@@ -27,6 +28,12 @@ interface CheckoutFormProps {
 
 type Notice = "fetchFailed" | "fetchPartial" | null;
 
+/** The shop showed dollars; the price field holds our won estimate. */
+interface ConvertedPrice {
+  usd: number;
+  krw: number;
+}
+
 interface PendingCode {
   phone: string;
   devCode: string | null;
@@ -48,6 +55,7 @@ export function CheckoutForm(props: CheckoutFormProps) {
   const { items, setItems, contact, setContact, isRestored, reset } = useCheckoutDraft({ initialItems, defaults: draftDefaults });
   const [link, setLink] = useState("");
   const [notice, setNotice] = useState<Notice>(null);
+  const [converted, setConverted] = useState<ConvertedPrice | null>(null);
   const [error, setError] = useState<OrderErrorCode | null>(null);
   const [pendingCode, setPendingCode] = useState<PendingCode | null>(null);
   const [isSubmitting, startSubmit] = useTransition();
@@ -58,6 +66,7 @@ export function CheckoutForm(props: CheckoutFormProps) {
     const url = rawUrl.trim();
     if (!url) return;
     setNotice(null);
+    setConverted(null);
     const meta = await preview.load(url);
     const item: DraftItem = {
       key: newKey(),
@@ -76,6 +85,7 @@ export function CheckoutForm(props: CheckoutFormProps) {
     setLink("");
     if (!meta) setNotice("fetchFailed");
     else if (!meta.priceKrw) setNotice("fetchPartial");
+    else if (meta.priceUsd !== null) setConverted({ usd: meta.priceUsd, krw: meta.priceKrw });
   }
 
   useEffect(() => {
@@ -129,6 +139,11 @@ export function CheckoutForm(props: CheckoutFormProps) {
             </button>
           </div>
           {notice && <p className="mt-3 rounded-xl bg-warn-soft px-4 py-2.5 text-sm text-warn">{dict[notice]}</p>}
+          {converted && (
+            <p className="mt-3 rounded-xl bg-warn-soft px-4 py-2.5 text-sm text-warn">
+              {format(dict.fetchConverted, { usd: formatUsd(converted.usd), krw: formatKrw(converted.krw) })}
+            </p>
+          )}
         </form>
 
         {items.length === 0 ? (

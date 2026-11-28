@@ -2,8 +2,10 @@ import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { ProductFetchError, fetchProductMeta } from "@/lib/product-fetch";
 import type { ProductMeta } from "@/lib/product-meta";
+import { usdToKrw } from "@/lib/currency";
 import { createRateLimiter } from "@/lib/rate-limit";
 import { getSession } from "@/lib/session";
+import { getCachedTariffs } from "@/lib/tariffs-cache";
 
 const PREVIEWS_PER_WINDOW = 20;
 const PREVIEW_WINDOW_MS = 60 * 1000;
@@ -27,7 +29,10 @@ function clientKey(request: NextRequest): string {
   return request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
 }
 
-/** Reads a shop page's title, image and KRW price for the checkout form. Open to guests, rate limited. */
+/**
+ * Reads a shop page's title, image and price for the checkout form. A dollar-only price comes back
+ * converted to won, with priceUsd kept so the form can say so. Open to guests, rate limited.
+ */
 export async function POST(request: NextRequest): Promise<NextResponse<PreviewResponse>> {
   const session = await getSession();
   if (!previewLimiter.take(session?.userId ?? clientKey(request))) {
@@ -38,7 +43,8 @@ export async function POST(request: NextRequest): Promise<NextResponse<PreviewRe
   if (!parsed.success) return reply(400, { success: false, data: null, error: "invalid_url" });
 
   try {
-    const data = await fetchProductMeta(parsed.data.url);
+    const meta = await fetchProductMeta(parsed.data.url);
+    const data = meta.priceUsd === null ? meta : { ...meta, priceKrw: usdToKrw(meta.priceUsd, await getCachedTariffs()) };
     return reply(200, { success: true, data, error: null });
   } catch (error: unknown) {
     if (error instanceof ProductFetchError) {

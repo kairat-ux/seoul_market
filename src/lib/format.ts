@@ -1,5 +1,6 @@
 const numberFormat = new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 0 });
 const weightFormat = new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 2 });
+const usdFormat = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
 const dateFormat = new Intl.DateTimeFormat("ru-RU", {
   day: "2-digit",
   month: "2-digit",
@@ -25,6 +26,11 @@ export function formatKzt(value: number): string {
 
 export function formatKrw(value: number): string {
   return `${numberFormat.format(value)} ₩`;
+}
+
+/** Dollars as shops print them ($27.29), so the customer recognises the price from the page. */
+export function formatUsd(value: number): string {
+  return usdFormat.format(value);
 }
 
 export function formatWeight(value: number): string {
