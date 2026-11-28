@@ -80,25 +80,21 @@ npm run build
 
 ## Деплой на Vercel
 
-1. **База.** Создайте Postgres в [Neon](https://neon.tech) или Supabase (или через Vercel Marketplace). Скопируйте строку подключения **с пулером** (pooled connection).
-2. **Миграции и админ.** Локально, с продовой строкой подключения:
-   ```bash
-   DATABASE_URL="postgres://…" npm run db:migrate
-   DATABASE_URL="postgres://…" ADMIN_PHONE="+7…" npm run db:seed
-   ```
-3. **Проект.** Залейте репозиторий на GitHub и импортируйте его в Vercel (Framework: Next.js, настройки по умолчанию).
-4. **Переменные окружения** (Settings → Environment Variables):
+1. **Проект.** Импортируйте репозиторий в Vercel (Framework: Next.js, настройки по умолчанию). Первая сборка упадёт без базы, это нормально.
+2. **База.** Storage → Create Database → Neon (Postgres) → подключить к проекту. Vercel сам добавит `DATABASE_URL` и `DATABASE_URL_UNPOOLED`.
+3. **Переменные окружения** (Settings → Environment Variables):
 
    | Переменная | Пример |
    | --- | --- |
-   | `DATABASE_URL` | строка подключения из шага 1 |
+   | `DATABASE_URL` | добавляется интеграцией Neon (строка с пулером) |
    | `SESSION_SECRET` | `openssl rand -base64 32` |
+   | `ADMIN_PHONE` | `+77011234567`, телефон первого админа |
    | `NEXT_PUBLIC_WHATSAPP_PHONE` | `77011234567` |
-   | `NEXT_PUBLIC_SITE_URL` | `https://seoulmarket.kz` (ссылки в SMS) |
+   | `NEXT_PUBLIC_SITE_URL` | `https://seoulmarket.kz` (ссылки в SMS, sitemap) |
    | `MOBIZON_API_KEY` | ключ из кабинета Mobizon → Настройки API |
    | `SMS_SENDER_NAME` | зарегистрированное имя отправителя (необязательно) |
 
-   Лендинг пререндерится при сборке и читает тарифы из базы, поэтому `DATABASE_URL` должен быть доступен и на этапе build.
+4. **Сборка.** Deployments → Redeploy. На Vercel запускается скрипт `vercel-build`: миграции (`drizzle-kit migrate`, через `DATABASE_URL_UNPOOLED`, если есть), сид тарифов и админа из `ADMIN_PHONE` (повторный запуск безопасен), затем `next build`. Лендинг пререндерится и читает тарифы из базы, поэтому база нужна уже на этапе сборки.
 5. **Домен.** Settings → Domains → добавьте свой домен и пропишите DNS-записи, которые покажет Vercel.
 
 ## Перед запуском в работу
