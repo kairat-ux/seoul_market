@@ -147,6 +147,10 @@ export const kz: Dictionary = {
   auth: {
     loginTitle: "Кіру",
     loginText: "Телефон нөміріңізді енгізіңіз, біз SMS арқылы код жібереміз. Бізде алғаш рет болсаңыз, кабинет өзі ашылады.",
+    signedInAs: "Сіз {phone} нөмірімен кіріп тұрсыз.",
+    toAccount: "Кабинетке өту",
+    toAdmin: "Әкімші панелін ашу",
+    switchAccount: "Басқа нөмірмен кіру",
     phone: "Телефон",
     sendCode: "Код алу",
     sending: "Жіберілуде…",

@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/dictionaries";
-import { AuthForm } from "./AuthForm";
+import { SignedInGate } from "./SignedInGate";
 
 interface AuthPageProps {
   locale: Locale;
@@ -15,7 +15,7 @@ export function AuthPage({ locale, dict }: AuthPageProps) {
         <h1 className="text-2xl font-bold tracking-tight">{dict.loginTitle}</h1>
         <p className="mt-2 mb-8 text-sm text-muted">{dict.loginText}</p>
         <Suspense fallback={<div className="h-40" />}>
-          <AuthForm locale={locale} dict={dict} />
+          <SignedInGate locale={locale} dict={dict} />
         </Suspense>
       </div>
     </div>

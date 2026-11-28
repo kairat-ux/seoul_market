@@ -26,7 +26,7 @@ class RedirectSignal extends Error {
   }
 }
 
-const { logoutAction, requestLoginCodeAction, verifyLoginCodeAction } = await import("./auth-actions");
+const { logoutAction, requestLoginCodeAction, switchAccountAction, verifyLoginCodeAction } = await import("./auth-actions");
 const { submitOrderAction } = await import("./order-actions");
 const { bulkStatusAction, saveTariffsAction, updateOrderAction } = await import("./admin-actions");
 const { getOrderById, listOrdersForAdmin } = await import("../orders-repo");
@@ -121,6 +121,13 @@ describe("phone-code login", () => {
     await signIn();
 
     expect(await expectRedirect(logoutAction("ru"))).toBe("/ru");
+    expect(cookieJar.has("sm_session")).toBe(false);
+  });
+
+  test("switching account signs out and returns to the login form", async () => {
+    await signIn();
+
+    expect(await expectRedirect(switchAccountAction("kz"))).toBe("/kz/login");
     expect(cookieJar.has("sm_session")).toBe(false);
   });
 });

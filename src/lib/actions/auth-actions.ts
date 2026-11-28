@@ -80,3 +80,9 @@ export async function logoutAction(locale: Locale): Promise<void> {
   await deleteSession();
   redirect(`/${localeOrDefault(locale)}`);
 }
+
+/** Signs out and returns to the login form, to enter under another number. */
+export async function switchAccountAction(locale: Locale): Promise<void> {
+  await deleteSession();
+  redirect(`/${localeOrDefault(locale)}/login`);
+}

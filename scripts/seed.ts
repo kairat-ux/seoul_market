@@ -1,13 +1,14 @@
 /**
- * Creates the default tariffs row and the first admin (ADMIN_PHONE). The admin signs in with an
- * SMS code like everyone else. Safe to run repeatedly: an existing user is promoted to admin.
+ * Creates the default tariffs row and syncs admins with ADMIN_PHONE (one number or a comma-separated
+ * list): those numbers become admins, every other admin is set back to customer. Admins sign in with
+ * an SMS code like everyone else. Safe to run repeatedly.
  */
 import { config } from "dotenv";
-import { eq } from "drizzle-orm";
+import { and, eq, notInArray } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
 import * as schema from "../src/lib/db/schema";
-import { normalizePhone } from "../src/lib/validation";
+import { parseAdminPhones } from "../src/lib/admin-phones";
 
 config({ path: ".env.local" });
 config();
@@ -37,16 +38,20 @@ async function main(): Promise<void> {
       .onConflictDoNothing();
     process.stdout.write("Tariffs: ok\n");
 
-    const phone = normalizePhone(requireEnv("ADMIN_PHONE"));
-    if (!phone) throw new Error("ADMIN_PHONE is not a valid +7 phone number");
+    const phones = parseAdminPhones(requireEnv("ADMIN_PHONE"));
+    const demoted = await db
+      .update(schema.users)
+      .set({ role: "customer" })
+      .where(and(eq(schema.users.role, "admin"), notInArray(schema.users.phone, phones)))
+      .returning({ phone: schema.users.phone });
+    demoted.forEach(({ phone }) => process.stdout.write(`Admin: ${phone} is no longer in ADMIN_PHONE, set to customer\n`));
 
-    const existing = await db.query.users.findFirst({ where: eq(schema.users.phone, phone) });
-    if (existing) {
-      await db.update(schema.users).set({ role: "admin" }).where(eq(schema.users.id, existing.id));
-      process.stdout.write(`Admin: ${phone} already exists, role set to admin\n`);
-    } else {
-      await db.insert(schema.users).values({ phone, name: "Admin", role: "admin" });
-      process.stdout.write(`Admin: created ${phone}\n`);
+    for (const phone of phones) {
+      await db
+        .insert(schema.users)
+        .values({ phone, name: "Admin", role: "admin" })
+        .onConflictDoUpdate({ target: schema.users.phone, set: { role: "admin" } });
+      process.stdout.write(`Admin: ${phone}\n`);
     }
   } finally {
     await client.end();

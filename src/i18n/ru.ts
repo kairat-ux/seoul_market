@@ -145,6 +145,10 @@ export const ru = {
   auth: {
     loginTitle: "Вход",
     loginText: "Введите номер телефона, и мы пришлём код в SMS. Если вы у нас впервые, кабинет создастся сам.",
+    signedInAs: "Вы уже вошли с номером {phone}.",
+    toAccount: "Перейти в кабинет",
+    toAdmin: "Открыть админку",
+    switchAccount: "Войти с другим номером",
     phone: "Телефон",
     sendCode: "Получить код",
     sending: "Отправляем…",
