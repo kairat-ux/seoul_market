@@ -22,6 +22,11 @@ export function parseWholeNumber(value: string): number {
   return /^\d+$/.test(digits) ? Number(digits) : NaN;
 }
 
+/** Something was typed, but it isn't a positive whole number (e.g. a dollar price "623.46"). */
+export function isInvalidWholeNumber(value: string): boolean {
+  return value.trim() !== "" && !(parseWholeNumber(value) > 0);
+}
+
 export interface ContactDraft {
   name: string;
   phone: string;

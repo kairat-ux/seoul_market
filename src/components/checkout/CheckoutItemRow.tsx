@@ -5,7 +5,7 @@ import type { Dictionary } from "@/i18n/dictionaries";
 import { formatKzt } from "@/lib/format";
 import { ITEM_KINDS, isItemKind } from "@/lib/parcel";
 import { BoxIcon, ExternalIcon } from "../icons";
-import { parseWholeNumber, type DraftItem } from "./types";
+import { type DraftItem, isInvalidWholeNumber, parseWholeNumber } from "./types";
 
 interface CheckoutItemRowProps {
   item: DraftItem;
@@ -31,6 +31,7 @@ export function CheckoutItemRow({ item, dict, kindNames, krwToKzt, onChange, onR
   const unitKrw = parseWholeNumber(item.priceKrw);
   const quantity = parseWholeNumber(item.quantity);
   const lineKzt = unitKrw > 0 && quantity > 0 ? Math.ceil(unitKrw * quantity * krwToKzt) : null;
+  const priceInvalid = isInvalidWholeNumber(item.priceKrw);
 
   return (
     <li className="card p-4 sm:p-5">
@@ -84,7 +85,7 @@ export function CheckoutItemRow({ item, dict, kindNames, krwToKzt, onChange, onR
             </div>
           </div>
 
-          <div className="grid grid-cols-[1fr_80px] gap-3 sm:grid-cols-[1fr_90px_160px]">
+          <div className="grid grid-cols-[80px_1fr] gap-3 sm:grid-cols-[1fr_90px_160px]">
             <div className="col-span-2 sm:col-span-1">
               <label htmlFor={id("kind")} className="mb-1 block hint">{dict.kind}</label>
               <select
@@ -109,13 +110,22 @@ export function CheckoutItemRow({ item, dict, kindNames, krwToKzt, onChange, onR
                 inputMode="numeric"
                 value={item.priceKrw}
                 onChange={(event) => onChange(item.key, { priceKrw: event.target.value })}
-                className={`field !py-2.5${highlight(item.priceKrw)}`}
+                aria-invalid={priceInvalid}
+                aria-describedby={priceInvalid ? id("price-error") : undefined}
+                className={`field !py-2.5${priceInvalid ? " !border-accent ring-4 ring-accent/10" : highlight(item.priceKrw)}`}
               />
-              <p className="mt-1 min-h-5 text-[13px] font-medium text-brand">
-                {lineKzt !== null ? format(dict.approxKzt, { kzt: formatKzt(lineKzt) }) : ""}
-              </p>
+              {!priceInvalid && (
+                <p className="mt-1 min-h-5 text-[13px] font-medium text-brand">
+                  {lineKzt !== null ? format(dict.approxKzt, { kzt: formatKzt(lineKzt) }) : ""}
+                </p>
+              )}
             </div>
           </div>
+          {priceInvalid && (
+            <p id={id("price-error")} className="mt-2 rounded-xl bg-accent-soft px-3 py-2 text-[13px] font-medium text-accent">
+              {dict.priceInvalid}
+            </p>
+          )}
         </div>
       </div>
     </li>

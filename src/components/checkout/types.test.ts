@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { orderInputSchema } from "@/lib/validation";
-import { buildOrderPayload, parseWholeNumber, type DraftItem } from "./types";
+import { buildOrderPayload, isInvalidWholeNumber, parseWholeNumber, type DraftItem } from "./types";
 
 const draft: DraftItem = {
   key: "item-1",
@@ -41,5 +41,15 @@ describe("parseWholeNumber", () => {
     expect(parseWholeNumber("29,000")).toBe(29000);
     expect(parseWholeNumber("1.5")).toBeNaN();
     expect(parseWholeNumber("abc")).toBeNaN();
+  });
+});
+
+describe("isInvalidWholeNumber", () => {
+  test("flags typed values that can't be a price in won, but not an empty field", () => {
+    expect(isInvalidWholeNumber("623.46")).toBe(true);
+    expect(isInvalidWholeNumber("$45")).toBe(true);
+    expect(isInvalidWholeNumber("0")).toBe(true);
+    expect(isInvalidWholeNumber("62 300")).toBe(false);
+    expect(isInvalidWholeNumber("  ")).toBe(false);
   });
 });
