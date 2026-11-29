@@ -49,16 +49,19 @@ export default async function AdminOrderPage({ params }: PageProps<"/admin/order
           <section className="card p-5">
             <h2 className="mb-3 font-semibold">Клиент</h2>
             <dl className="grid gap-2 text-sm sm:grid-cols-2">
-              <div><dt className="text-muted">Имя</dt><dd>{order.contactName}</dd></div>
+              <div><dt className="text-muted">Имя</dt><dd>{order.contactName || "Аккаунт удалён клиентом"}</dd></div>
               <div>
                 <dt className="text-muted">Телефон</dt>
                 <dd>
-                  <a href={whatsappLinkTo(order.contactPhone)} target="_blank" rel="noopener noreferrer" className="text-brand hover:underline">
-                    {order.contactPhone}
-                  </a>
+                  {order.contactPhone ? (
+                    <a href={whatsappLinkTo(order.contactPhone)} target="_blank" rel="noopener noreferrer" className="text-brand hover:underline">
+                      {order.contactPhone}
+                    </a>
+                  ) : "—"}
                 </dd>
               </div>
               <div><dt className="text-muted">Город</dt><dd>{order.city}</dd></div>
+              {order.address && <div><dt className="text-muted">Адрес</dt><dd>{order.address}</dd></div>}
               <div><dt className="text-muted">Сумма в магазине</dt><dd>{formatKrw(order.itemsTotalKrw)} (курс {order.krwToKzt})</dd></div>
             </dl>
             {order.comment && <p className="mt-4 rounded-xl bg-paper p-3 text-sm">{order.comment}</p>}

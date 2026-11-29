@@ -23,7 +23,8 @@ interface CheckoutFormProps {
   tariffs: Tariffs;
   initialUrl: string | null;
   initialItems: DraftItem[] | null;
-  defaults: { name: string; phone: string };
+  /** From the account: name, phone and the saved default delivery address (city empty when none). */
+  defaults: { name: string; phone: string; city: string; address: string };
 }
 
 type Notice = "fetchFailed" | "fetchPartial" | null;
@@ -51,7 +52,7 @@ function newKey(): string {
 
 export function CheckoutForm(props: CheckoutFormProps) {
   const { locale, dict, authDict, kindNames, tariffs, initialUrl, initialItems, defaults } = props;
-  const draftDefaults = useMemo(() => ({ ...defaults, city: dict.cityDefault }), [defaults, dict.cityDefault]);
+  const draftDefaults = useMemo(() => ({ ...defaults, city: defaults.city || dict.cityDefault }), [defaults, dict.cityDefault]);
   const { items, setItems, contact, setContact, isRestored, reset } = useCheckoutDraft({ initialItems, defaults: draftDefaults });
   const [link, setLink] = useState("");
   const [notice, setNotice] = useState<Notice>(null);

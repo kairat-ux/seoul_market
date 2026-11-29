@@ -34,7 +34,7 @@ const draftSchema = z.object({
       }),
     )
     .max(30),
-  contact: z.object({ name: text, phone: text, city: text, comment: text }),
+  contact: z.object({ name: text, phone: text, city: text, address: text.default(""), comment: text }),
 });
 
 export function serializeDraft(draft: CheckoutDraft): string {

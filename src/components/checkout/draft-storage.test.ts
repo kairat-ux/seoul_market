@@ -16,12 +16,20 @@ const draft: CheckoutDraft = {
       priceKrw: "18000",
     },
   ],
-  contact: { name: "Айгерим", phone: "+77011234567", city: "Алматы", comment: "" },
+  contact: { name: "Айгерим", phone: "+77011234567", city: "Алматы", address: "", comment: "" },
 };
 
 describe("checkout draft storage", () => {
   test("round-trips a draft", () => {
     expect(parseDraft(serializeDraft(draft))).toEqual(draft);
+  });
+
+  test("restores a draft saved before the address field existed", () => {
+    const { name, phone, city, comment } = draft.contact;
+    const oldContact = { name, phone, city, comment };
+    const restored = parseDraft(JSON.stringify({ version: 1, items: draft.items, contact: oldContact }));
+
+    expect(restored?.contact.address).toBe("");
   });
 
   test("returns null for missing, corrupted or foreign data", () => {

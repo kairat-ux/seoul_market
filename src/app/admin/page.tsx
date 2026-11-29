@@ -7,6 +7,8 @@ import { formatDateTime, formatKzt, formatPhone } from "@/lib/format";
 import { isOrderStatus, ORDER_STATUSES, type OrderStatus } from "@/lib/order-status";
 import { countOrdersByStatus, listOrdersForAdmin, type OrderWithDetails } from "@/lib/orders-repo";
 
+const DELETED_CUSTOMER = "Аккаунт удалён";
+
 const { statuses } = getDictionary("ru");
 const statusLabels = Object.fromEntries(ORDER_STATUSES.map((status) => [status, statuses[status].label])) as Record<
   OrderStatus,
@@ -31,9 +33,9 @@ function toRows(orders: readonly OrderWithDetails[]): AdminOrderRow[] {
   return orders.map((order) => ({
     id: order.id,
     createdAt: formatDateTime(order.createdAt),
-    contactName: order.contactName,
+    contactName: order.contactName || DELETED_CUSTOMER,
     contactPhone: formatPhone(order.contactPhone),
-    city: order.city,
+    city: order.address ? `${order.city}, ${order.address}` : order.city,
     itemsCount: order.items.length,
     payNow: formatKzt(order.payNowKzt),
     status: order.status,

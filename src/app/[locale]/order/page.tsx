@@ -5,6 +5,7 @@ import { CheckoutForm } from "@/components/checkout/CheckoutForm";
 import { isLocale, type Locale } from "@/i18n/config";
 import { getDictionary } from "@/i18n/dictionaries";
 import type { DraftItem } from "@/components/checkout/types";
+import { getDefaultAddress } from "@/lib/addresses-repo";
 import { getCurrentUser } from "@/lib/auth";
 import { getOrderForUser } from "@/lib/orders-repo";
 import { splitOptions } from "@/lib/parcel";
@@ -43,7 +44,10 @@ async function CheckoutLoader({ locale, searchParams }: CheckoutLoaderProps) {
   const initialUrl = typeof url === "string" ? url : null;
   // Guests may build an order; they confirm their phone by SMS code on submit.
   const [user, tariffs] = await Promise.all([getCurrentUser(), getCachedTariffs()]);
-  const initialItems = await loadRepeatItems(user?.id, repeat);
+  const [initialItems, savedAddress] = await Promise.all([
+    loadRepeatItems(user?.id, repeat),
+    user ? getDefaultAddress(user.id) : null,
+  ]);
   const dict = getDictionary(locale);
 
   return (
@@ -55,7 +59,12 @@ async function CheckoutLoader({ locale, searchParams }: CheckoutLoaderProps) {
       tariffs={tariffs}
       initialUrl={initialUrl}
       initialItems={initialItems}
-      defaults={{ name: user?.name ?? "", phone: user?.phone ?? "" }}
+      defaults={{
+        name: user?.name ?? "",
+        phone: user?.phone ?? "",
+        city: savedAddress?.city ?? "",
+        address: savedAddress?.address ?? "",
+      }}
     />
   );
 }

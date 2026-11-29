@@ -61,7 +61,7 @@ const SMS_NOTE: Readonly<Record<SmsOutcome, string>> = {
 /** Texts the customer about the new status when it matters; never fails the save. */
 async function notifyCustomer(order: Order, eventId: number): Promise<SmsOutcome> {
   const text = buildStatusSms(order, process.env.NEXT_PUBLIC_SITE_URL ?? "");
-  if (!text) return "none";
+  if (!text || !order.contactPhone) return "none"; // no phone: the customer deleted their account
 
   const sender = resolveSmsSender();
   const outcome = sender ? await sender.send(order.contactPhone, text) : { ok: false as const, error: "SMS not configured" };

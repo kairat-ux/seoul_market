@@ -70,6 +70,20 @@ export function ContactFields({ locale, dict, contact, onChange }: ContactFields
         )}
         {contact.city && !isPickupCity(contact.city) && <p className="mt-1.5 hint">{dict.cityCourier}</p>}
       </div>
+      {contact.city && !isPickupCity(contact.city) && (
+        <div>
+          <label htmlFor="contact-address" className="field-label">{dict.address}</label>
+          <input
+            id="contact-address"
+            autoComplete="street-address"
+            maxLength={200}
+            value={contact.address}
+            onChange={(event) => onChange({ address: event.target.value })}
+            className="field"
+          />
+          <p className="mt-1.5 hint">{dict.addressHint}</p>
+        </div>
+      )}
       <div>
         <label htmlFor="contact-comment" className="field-label">{dict.comment}</label>
         <textarea id="contact-comment" rows={2} value={contact.comment} onChange={(event) => onChange({ comment: event.target.value })} className="field resize-none" />

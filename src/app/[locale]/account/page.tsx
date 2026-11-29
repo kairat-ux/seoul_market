@@ -2,12 +2,12 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { ProfileForm } from "@/components/orders/ProfileForm";
 import { StatusBadge } from "@/components/orders/StatusBadge";
 import { format, isLocale, type Locale } from "@/i18n/config";
 import { getDictionary } from "@/i18n/dictionaries";
 import { requireUser } from "@/lib/auth";
 import { formatDate, formatKzt, formatPhone } from "@/lib/format";
+import { initials } from "@/lib/initials";
 import { listOrdersForUser } from "@/lib/orders-repo";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/account">): Promise<Metadata> {
@@ -57,7 +57,16 @@ async function OrdersList({ locale }: { locale: Locale }) {
             </ul>
           )}
         </div>
-        <ProfileForm name={user.name} phone={user.phone} dict={dict.account} />
+        <Link href={`/${locale}/account/profile`} className="card flex items-center gap-3 self-start p-5 transition-colors hover:border-ink">
+          <span aria-hidden="true" className="grid size-12 shrink-0 place-items-center rounded-full bg-brand-soft font-bold text-brand">
+            {initials(user.name, user.phone)}
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block font-semibold">{dict.account.profileLink}</span>
+            <span className="block text-sm text-muted">{dict.account.profileLinkText}</span>
+          </span>
+          <span aria-hidden="true">›</span>
+        </Link>
       </div>
     </>
   );

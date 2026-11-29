@@ -78,8 +78,16 @@ export const orderInputSchema = z.object({
   contactName: nameSchema,
   contactPhone: phoneSchema,
   city: z.string().trim().min(1, "required").max(MAX_NAME_LENGTH),
+  address: optionalText,
   comment: optionalText,
   items: z.array(orderItemSchema).min(1, "no_items").max(MAX_ITEMS_PER_ORDER),
+});
+
+export const MAX_ADDRESS_LENGTH = 200;
+
+export const addressInputSchema = z.object({
+  city: z.string().trim().min(1, "required").max(MAX_NAME_LENGTH),
+  address: z.string().trim().min(1, "required").max(MAX_ADDRESS_LENGTH),
 });
 
 export type OrderItemInput = z.infer<typeof orderItemSchema>;

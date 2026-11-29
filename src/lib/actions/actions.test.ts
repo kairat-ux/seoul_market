@@ -29,6 +29,8 @@ class RedirectSignal extends Error {
 const { logoutAction, requestLoginCodeAction, switchAccountAction, verifyLoginCodeAction } = await import("./auth-actions");
 const { submitOrderAction } = await import("./order-actions");
 const { bulkStatusAction, saveTariffsAction, updateOrderAction } = await import("./admin-actions");
+const { addAddressAction, deleteAccountAction, removeAddressAction, setDefaultAddressAction } = await import("./profile-actions");
+const { listAddresses, MAX_ADDRESSES } = await import("../addresses-repo");
 const { getOrderById, listOrdersForAdmin } = await import("../orders-repo");
 const { getTariffs } = await import("../settings-repo");
 const { findUserByPhone } = await import("../users-repo");
@@ -171,6 +173,76 @@ describe("order action", () => {
   });
 });
 
+describe("profile actions", () => {
+  const ADDRESS_IDLE = { status: "idle" as const };
+  const DELETE_IDLE = { status: "idle" as const };
+
+  async function currentUserId(): Promise<string> {
+    const user = await findUserByPhone("+77011112233");
+    if (!user) throw new Error("not signed in");
+    return user.id;
+  }
+
+  test("a guest cannot save an address", async () => {
+    expect(await addAddressAction(ADDRESS_IDLE, form({ city: "Астана", address: "ул. Абая 1" }))).toEqual({ status: "error" });
+  });
+
+  test("saves a valid address and rejects a blank one", async () => {
+    await signIn();
+
+    expect(await addAddressAction(ADDRESS_IDLE, form({ city: "Астана", address: "  " }))).toEqual({ status: "invalid" });
+    expect(await addAddressAction(ADDRESS_IDLE, form({ city: "Астана", address: "ул. Абая 1, кв. 5" }))).toEqual({ status: "saved" });
+
+    expect(await listAddresses(await currentUserId())).toEqual([
+      expect.objectContaining({ city: "Астана", address: "ул. Абая 1, кв. 5", isDefault: true }),
+    ]);
+  });
+
+  test("reports the address limit", async () => {
+    await signIn();
+    for (let index = 0; index < MAX_ADDRESSES; index += 1) {
+      await addAddressAction(ADDRESS_IDLE, form({ city: "Астана", address: `A${index}` }));
+    }
+
+    expect(await addAddressAction(ADDRESS_IDLE, form({ city: "Астана", address: "extra" }))).toEqual({ status: "limit" });
+  });
+
+  test("makes another address the default and removes one", async () => {
+    await signIn();
+    await addAddressAction(ADDRESS_IDLE, form({ city: "Астана", address: "A" }));
+    await addAddressAction(ADDRESS_IDLE, form({ city: "Шымкент", address: "B" }));
+    const userId = await currentUserId();
+    const [first, second] = await listAddresses(userId);
+
+    await setDefaultAddressAction(second.id);
+    await removeAddressAction(first.id);
+
+    expect(await listAddresses(userId)).toEqual([expect.objectContaining({ address: "B", isDefault: true })]);
+  });
+
+  test("account deletion needs the confirmation box ticked", async () => {
+    await signIn();
+
+    expect(await deleteAccountAction("ru", DELETE_IDLE, form({}))).toEqual({ status: "confirm_required" });
+    expect(await findUserByPhone("+77011112233")).not.toBeNull();
+  });
+
+  test("account deletion is refused while an order is in progress", async () => {
+    await signIn();
+    await expectRedirect(submitOrderAction({ locale: "ru", order: orderPayload, hasConsent: true }));
+
+    expect(await deleteAccountAction("ru", DELETE_IDLE, form({ confirm: "on" }))).toEqual({ status: "active_orders" });
+  });
+
+  test("deleting the account signs out and goes to the home page", async () => {
+    await signIn();
+
+    expect(await expectRedirect(deleteAccountAction("kz", DELETE_IDLE, form({ confirm: "on" })))).toBe("/kz?deleted=1");
+    expect(cookieJar.has("sm_session")).toBe(false);
+    expect(await findUserByPhone("+77011112233")).toBeNull();
+  });
+});
+
 describe("admin actions", () => {
   async function signInAsAdmin(): Promise<void> {
     await signIn("87019990000");
@@ -210,6 +282,20 @@ describe("admin actions", () => {
     expect(saved.message).toContain("SMS");
     expect(order?.paymentUrl).toBe("https://pay.kaspi.kz/pay/x");
     expect(order?.events.at(-1)).toMatchObject({ status: "awaiting_payment", smsStatus: "sent" });
+  });
+
+  test("sends no SMS for an order whose customer deleted the account", async () => {
+    await signIn();
+    await expectRedirect(submitOrderAction({ locale: "ru", order: orderPayload, hasConsent: true }));
+    const [{ id }] = await listOrdersForAdmin();
+    await getDb().update(schema.orders).set({ status: "cancelled" });
+    await expectRedirect(deleteAccountAction("ru", { status: "idle" }, form({ confirm: "on" })));
+    await signInAsAdmin();
+
+    const saved = await updateOrderAction(id, IDLE, form({ status: "awaiting_payment" }));
+
+    expect(saved.message).not.toContain("SMS");
+    expect((await getOrderById(id))?.events.at(-1)).toMatchObject({ status: "awaiting_payment", smsStatus: null });
   });
 
   test("bulk status change updates the selected orders and texts each customer", async () => {

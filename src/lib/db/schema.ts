@@ -1,4 +1,5 @@
 import {
+  boolean,
   index,
   integer,
   numeric,
@@ -20,7 +21,21 @@ export const users = pgTable("users", {
   name: text("name").notNull().default(""),
   role: userRole("role").notNull().default("customer"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  /** Set when the customer deletes their account; the phone is then replaced so it can sign up again. */
+  deletedAt: timestamp("deleted_at", { withTimezone: true }),
 });
+
+/** Delivery addresses a customer saved in their profile. The default one fills in checkout. */
+export const addresses = pgTable("addresses", {
+  id: serial("id").primaryKey(),
+  userId: uuid("user_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  city: text("city").notNull(),
+  address: text("address").notNull(),
+  isDefault: boolean("is_default").notNull().default(false),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [index("addresses_user_id_idx").on(table.userId)]);
 
 export const orders = pgTable("orders", {
   id: serial("id").primaryKey(),
@@ -31,6 +46,8 @@ export const orders = pgTable("orders", {
   contactName: text("contact_name").notNull(),
   contactPhone: text("contact_phone").notNull(),
   city: text("city").notNull(),
+  /** Street, house, flat for courier delivery outside the pickup city. */
+  address: text("address"),
   comment: text("comment"),
   itemsTotalKrw: integer("items_total_krw").notNull(),
   krwToKzt: numeric("krw_to_kzt", { precision: 10, scale: 4 }).notNull(),
@@ -98,6 +115,7 @@ export const settings = pgTable("settings", {
 });
 
 export type User = typeof users.$inferSelect;
+export type Address = typeof addresses.$inferSelect;
 export type Order = typeof orders.$inferSelect;
 export type OrderItem = typeof orderItems.$inferSelect;
 export type OrderEvent = typeof orderEvents.$inferSelect;

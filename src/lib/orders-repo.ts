@@ -27,6 +27,7 @@ export async function createOrder(
         contactName: input.contactName,
         contactPhone: input.contactPhone,
         city: input.city,
+        address: input.address,
         comment: input.comment,
         itemsTotalKrw: price.itemsTotalKrw,
         krwToKzt: String(tariffs.krwToKzt),

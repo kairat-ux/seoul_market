@@ -1,8 +1,8 @@
 import Link from "next/link";
 import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/dictionaries";
-import { logoutAction } from "@/lib/actions/auth-actions";
 import { getCurrentUser } from "@/lib/auth";
+import { initials } from "@/lib/initials";
 
 interface UserNavProps {
   locale: Locale;
@@ -27,11 +27,16 @@ export async function UserNav({ locale, dict }: UserNavProps) {
       <Link href={`/${locale}/account`} className="tap inline-flex items-center rounded-full px-3 text-sm font-medium hover:text-brand">
         {dict.myOrders}
       </Link>
-      <form action={logoutAction.bind(null, locale)}>
-        <button type="submit" className="tap px-2 text-sm text-muted hover:text-ink">
-          {dict.logout}
-        </button>
-      </form>
+      <Link
+        href={`/${locale}/account/profile`}
+        aria-label={dict.profile}
+        title={dict.profile}
+        className="tap grid place-items-center rounded-full"
+      >
+        <span className="grid size-9 place-items-center rounded-full bg-brand-soft text-xs font-bold text-brand">
+          {initials(user.name, user.phone)}
+        </span>
+      </Link>
     </div>
   );
 }

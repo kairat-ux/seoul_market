@@ -1,5 +1,5 @@
 import "server-only";
-import { and, eq } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import { getDb, schema } from "./db";
 
 export type PublicUser = Pick<schema.User, "id" | "name" | "phone" | "role">;
@@ -11,14 +11,36 @@ const publicColumns = {
   role: schema.users.role,
 };
 
+const isActive = isNull(schema.users.deletedAt);
+
 export async function findUserByPhone(phone: string): Promise<PublicUser | null> {
-  const [user] = await getDb().select(publicColumns).from(schema.users).where(eq(schema.users.phone, phone)).limit(1);
+  const [user] = await getDb()
+    .select(publicColumns)
+    .from(schema.users)
+    .where(and(eq(schema.users.phone, phone), isActive))
+    .limit(1);
   return user ?? null;
 }
 
+/** Null for unknown and deleted accounts, which also ends any session still pointing at one. */
 export async function getUserById(id: string): Promise<PublicUser | null> {
-  const [user] = await getDb().select(publicColumns).from(schema.users).where(eq(schema.users.id, id)).limit(1);
+  const [user] = await getDb()
+    .select(publicColumns)
+    .from(schema.users)
+    .where(and(eq(schema.users.id, id), isActive))
+    .limit(1);
   return user ?? null;
+}
+
+export type Profile = PublicUser & Pick<schema.User, "createdAt">;
+
+export async function getProfile(id: string): Promise<Profile | null> {
+  const [profile] = await getDb()
+    .select({ ...publicColumns, createdAt: schema.users.createdAt })
+    .from(schema.users)
+    .where(and(eq(schema.users.id, id), isActive))
+    .limit(1);
+  return profile ?? null;
 }
 
 export interface NewUser {
@@ -62,7 +84,7 @@ export async function updateUserName(id: string, name: string): Promise<boolean>
   const updated = await getDb()
     .update(schema.users)
     .set({ name })
-    .where(eq(schema.users.id, id))
+    .where(and(eq(schema.users.id, id), isActive))
     .returning({ id: schema.users.id });
   return updated.length > 0;
 }

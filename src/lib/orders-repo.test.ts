@@ -18,6 +18,7 @@ const orderInput: OrderInput = {
   contactName: "Айгерим",
   contactPhone: "+77011234567",
   city: "Алматы",
+  address: null,
   comment: null,
   items: [
     { url: "https://shop.kr/a", title: "Serum", imageUrl: null, options: "50ml", quantity: 2, priceKrw: 20_000 },
